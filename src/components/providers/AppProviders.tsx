@@ -18,18 +18,25 @@ function SmoothScrollAndTriggers() {
     if (typeof window === "undefined") return;
     if (isAdminRoute) return;
 
+    // Prevent mobile address bar show/hide height changes from triggering ScrollTrigger jumps
+    ScrollTrigger.config({ ignoreMobileResize: true });
+
     const reducedMotionQuery = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     );
-    if (reducedMotionQuery.matches) {
+    const finePointerQuery = window.matchMedia(
+      "(pointer: fine) and (hover: hover)"
+    );
+
+    // Let mobile touch devices use native OS compositor momentum scrolling without JS hijacking
+    if (reducedMotionQuery.matches || !finePointerQuery.matches) {
       return;
     }
 
     const lenis = new Lenis({
-      duration: 1.15,
+      duration: 1.05,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
-      touchMultiplier: 1.5,
       autoResize: true,
     });
 
@@ -44,10 +51,16 @@ function SmoothScrollAndTriggers() {
     gsap.ticker.add(onTick);
     gsap.ticker.lagSmoothing(0);
 
-    const resizeObserver = new ResizeObserver(() => {
-      lenis.resize();
-      ScrollTrigger.refresh();
-    });
+    let refreshTimer: number | undefined;
+    const scheduleRefresh = () => {
+      window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => {
+        lenis.resize();
+        ScrollTrigger.refresh();
+      }, 160);
+    };
+
+    const resizeObserver = new ResizeObserver(scheduleRefresh);
     resizeObserver.observe(document.body);
 
     const onLoad = () => {
@@ -57,6 +70,7 @@ function SmoothScrollAndTriggers() {
     window.addEventListener("load", onLoad);
 
     return () => {
+      window.clearTimeout(refreshTimer);
       window.removeEventListener("load", onLoad);
       resizeObserver.disconnect();
       gsap.ticker.remove(onTick);
@@ -66,7 +80,10 @@ function SmoothScrollAndTriggers() {
   }, [isAdminRoute]);
 
   useEffect(() => {
-    ScrollTrigger.refresh();
+    const id = window.requestAnimationFrame(() => {
+      ScrollTrigger.refresh();
+    });
+    return () => window.cancelAnimationFrame(id);
   }, [pathname]);
 
   return null;

@@ -28,6 +28,7 @@ export function LightboxDialog({
   onChangeIndex,
 }: LightboxDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const [zoomed, setZoomed] = useState(false);
 
   const isOpen =
@@ -132,12 +133,32 @@ export function LightboxDialog({
           className="liquid-glass rounded-xl overflow-hidden flex flex-col lg:flex-row max-h-[92dvh] text-white"
         >
           {/* Image Canvas */}
-          <div className="relative flex-1 bg-[#050505] min-h-[45dvh] lg:min-h-[75dvh] flex items-center justify-center overflow-auto">
+          <div
+            className="relative flex-1 bg-[#050505] min-h-[45dvh] lg:min-h-[75dvh] flex items-center justify-center overflow-hidden touch-pan-y"
+            onTouchStart={(e) => {
+              if (zoomed || e.touches.length !== 1) return;
+              touchStartRef.current = {
+                x: e.touches[0].clientX,
+                y: e.touches[0].clientY,
+              };
+            }}
+            onTouchEnd={(e) => {
+              const start = touchStartRef.current;
+              touchStartRef.current = null;
+              if (!start || zoomed || e.changedTouches.length !== 1) return;
+              const dx = e.changedTouches[0].clientX - start.x;
+              const dy = e.changedTouches[0].clientY - start.y;
+              if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+                if (dx < 0) goNext();
+                else goPrev();
+              }
+            }}
+          >
             <div
-              className={`relative transition-transform duration-500 ease-out ${
+              className={`relative w-full h-full min-h-[45dvh] lg:min-h-[75dvh] transition-transform duration-300 ease-out origin-center ${
                 zoomed
-                  ? "w-[140%] h-[140%] cursor-zoom-out"
-                  : "w-full h-full min-h-[45dvh] lg:min-h-[75dvh] cursor-zoom-in"
+                  ? "scale-150 cursor-zoom-out"
+                  : "scale-100 cursor-zoom-in"
               }`}
               onClick={() => setZoomed((z) => !z)}
             >

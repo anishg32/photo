@@ -25,8 +25,16 @@ export function AboutSection({
   const imageWrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    // Prefer native CSS Scroll-Driven Animations on compositor when supported
+    if (
+      typeof CSS !== "undefined" &&
+      CSS.supports("(animation-timeline: view()) and (animation-range: entry)")
+    ) {
+      return;
+    }
+
     const mm = gsap.matchMedia();
-    mm.add("(prefers-reduced-motion: no-preference)", () => {
+    mm.add("(prefers-reduced-motion: no-preference) and (min-width: 768px)", () => {
       if (!imageWrapRef.current || !sectionRef.current) return;
       gsap.fromTo(
         imageWrapRef.current,
@@ -39,7 +47,7 @@ export function AboutSection({
             trigger: sectionRef.current,
             start: "top bottom",
             end: "bottom top",
-            scrub: true,
+            scrub: 0.6,
           },
         }
       );
@@ -60,7 +68,10 @@ export function AboutSection({
             <ScrollReveal>
               <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-white/10 bg-[#111111]">
                 {aboutImageUrl ? (
-                  <div ref={imageWrapRef} className="absolute inset-0">
+                  <div
+                    ref={imageWrapRef}
+                    className="about-portrait-parallax absolute inset-0"
+                  >
                     <Image
                       src={aboutImageUrl}
                       alt="Photographer studio portrait"
@@ -72,7 +83,7 @@ export function AboutSection({
                 ) : (
                   <div
                     ref={imageWrapRef}
-                    className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center bg-[radial-gradient(circle_at_center,rgba(198,164,106,0.12),transparent_60%),linear-gradient(180deg,#121212_0%,#090909_100%)]"
+                    className="about-portrait-parallax absolute inset-0 flex flex-col items-center justify-center p-8 text-center bg-[radial-gradient(circle_at_center,rgba(198,164,106,0.12),transparent_60%),linear-gradient(180deg,#121212_0%,#090909_100%)]"
                   >
                     <div className="h-20 w-20 rounded-full border border-[#C6A46A]/40 flex items-center justify-center mb-6">
                       <Aperture

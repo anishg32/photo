@@ -65,17 +65,21 @@ function ExhibitionFrame({
   const frameHeight = 2.15;
   const frameWidth = Math.min(3.1, Math.max(1.5, frameHeight * aspect));
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, rawDelta) => {
     if (!groupRef.current) return;
     const t = clock.getElapsedTime();
     const bob = reducedMotion ? 0 : Math.sin(t * 0.7 + index * 1.1) * 0.045;
     groupRef.current.position.y = position[1] + bob;
 
     const targetScale = isSelected || isHovered ? 1.045 : 1;
-    groupRef.current.scale.lerp(
-      new THREE.Vector3(targetScale, targetScale, targetScale),
-      0.1
+    const delta = Math.min(rawDelta, 0.05);
+    const nextScale = THREE.MathUtils.damp(
+      groupRef.current.scale.x,
+      targetScale,
+      8,
+      delta
     );
+    groupRef.current.scale.setScalar(nextScale);
   });
 
   return (
@@ -196,12 +200,33 @@ function GuidedCameraController({
   const desiredPos = useMemo(() => new THREE.Vector3(), []);
   const desiredLook = useMemo(() => new THREE.Vector3(), []);
 
-  useFrame(() => {
+  useFrame((_, rawDelta) => {
     if (!guidedMode) return;
     desiredPos.set(...targetPosition);
     desiredLook.set(...targetLookAt);
-    const alpha = reducedMotion ? 1 : 0.055;
-    camera.position.lerp(desiredPos, alpha);
+    if (reducedMotion) {
+      camera.position.copy(desiredPos);
+    } else {
+      const delta = Math.min(rawDelta, 0.05);
+      camera.position.x = THREE.MathUtils.damp(
+        camera.position.x,
+        desiredPos.x,
+        4.5,
+        delta
+      );
+      camera.position.y = THREE.MathUtils.damp(
+        camera.position.y,
+        desiredPos.y,
+        4.5,
+        delta
+      );
+      camera.position.z = THREE.MathUtils.damp(
+        camera.position.z,
+        desiredPos.z,
+        4.5,
+        delta
+      );
+    }
     camera.lookAt(desiredLook);
   });
 
@@ -245,9 +270,11 @@ export function MuseumExhibition3D({
   images: GalleryImage[];
   fullViewport?: boolean;
 }) {
-  const { supported, isMobile, isTablet, reducedMotion } = useWebGLSupport();
+  const { supported, isMobile, isTablet, reducedMotion, checked } =
+    useWebGLSupport();
   const containerRef = useRef<HTMLDivElement>(null);
   const [isVisible, setIsVisible] = useState(true);
+  const [tabVisible, setTabVisible] = useState(true);
   const [activeSlide, setActiveSlide] = useState(0);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [guidedMode, setGuidedMode] = useState(true);
@@ -262,8 +289,14 @@ export function MuseumExhibition3D({
     exhibitionFrames.length > 0 ? exhibitionFrames.length : isMobile ? 3 : 5;
 
   useEffect(() => {
+    const onTabVisibility = () => setTabVisible(!document.hidden);
+    document.addEventListener("visibilitychange", onTabVisibility);
+
     const el = containerRef.current;
-    if (!el) return;
+    if (!el) {
+      return () =>
+        document.removeEventListener("visibilitychange", onTabVisibility);
+    }
 
     const handleVisibilityChange = (event: Event) => {
       const skipped = (event as Event & { skipped?: boolean }).skipped;
@@ -281,13 +314,14 @@ export function MuseumExhibition3D({
     observer.observe(el);
 
     return () => {
+      document.removeEventListener("visibilitychange", onTabVisibility);
       el.removeEventListener(
         "contentvisibilityautostatechange",
         handleVisibilityChange
       );
       observer.disconnect();
     };
-  }, []);
+  }, [checked]);
 
   const frameLayout = useMemo(() => {
     const radius = isMobile ? 5.2 : 6.4;
@@ -336,6 +370,22 @@ export function MuseumExhibition3D({
     setActiveSlide(idx);
     setLightboxIndex(idx);
   }, []);
+
+  if (!checked) {
+    return (
+      <div
+        className={`rounded-2xl border border-white/10 bg-[#0b0b0b] flex items-center justify-center ${
+          fullViewport
+            ? "h-[76dvh] min-h-[540px]"
+            : "h-[66dvh] min-h-[480px] max-h-[720px]"
+        }`}
+      >
+        <p className="font-mono text-xs tracking-[0.24em] uppercase text-[#C6A46A]">
+          Illuminating 3D Exhibition Hall...
+        </p>
+      </div>
+    );
+  }
 
   if (!supported) {
     return (
@@ -409,10 +459,14 @@ export function MuseumExhibition3D({
         }`}
       >
         <Canvas
-          frameloop={isVisible ? "always" : "demand"}
-          dpr={isMobile || isTablet ? [1, 1.35] : [1, 1.75]}
+          className={guidedMode ? "touch-pan-y" : "touch-none"}
+          frameloop={isVisible && tabVisible ? "always" : "demand"}
+          dpr={isMobile ? [1, 1.25] : isTablet ? [1, 1.35] : [1, 1.75]}
           camera={{ position: [0, 0.35, 3.8], fov: isMobile ? 54 : 45 }}
-          gl={{ antialias: true, powerPreference: "high-performance" }}
+          gl={{
+            antialias: !isMobile,
+            powerPreference: "high-performance",
+          }}
         >
           <color attach="background" args={["#050505"]} />
           <fog attach="fog" args={["#050505", 7, 19]} />

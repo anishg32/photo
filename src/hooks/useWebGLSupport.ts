@@ -6,6 +6,7 @@ export interface WebGLCapabilities {
   supported: boolean;
   isMobile: boolean;
   isTablet: boolean;
+  isCoarsePointer: boolean;
   reducedMotion: boolean;
   checked: boolean;
 }
@@ -15,6 +16,7 @@ export function useWebGLSupport(): WebGLCapabilities {
     supported: true,
     isMobile: false,
     isTablet: false,
+    isCoarsePointer: false,
     reducedMotion: false,
     checked: false,
   });
@@ -32,6 +34,7 @@ export function useWebGLSupport(): WebGLCapabilities {
     }
 
     const width = window.innerWidth;
+    const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
@@ -40,6 +43,7 @@ export function useWebGLSupport(): WebGLCapabilities {
       supported,
       isMobile: width < 640,
       isTablet: width >= 640 && width < 1024,
+      isCoarsePointer,
       reducedMotion,
       checked: true,
     });

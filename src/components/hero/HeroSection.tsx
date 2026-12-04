@@ -32,7 +32,7 @@ export function HeroSection({
   return (
     <section
       aria-label="Hero Showcase"
-      className="relative min-h-[100dvh] w-full flex items-end pb-16 sm:pb-24 pt-32 overflow-hidden bg-[#080808]"
+      className="relative min-h-[100svh] w-full flex items-end pb-16 sm:pb-24 pt-32 overflow-hidden bg-[#080808]"
     >
       {/* Full-screen backdrop: renders photographer's uploaded hero shot or dark architectural studio light */}
       <div className="absolute inset-0 z-0">
@@ -70,37 +70,37 @@ export function HeroSection({
       <div className="relative z-20 mx-auto w-full max-w-7xl px-6 sm:px-8 lg:px-12">
         <div className="max-w-3xl space-y-7">
           <motion.div
-            initial={{ opacity: 0, y: 18 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-            className="inline-flex items-center gap-2.5 rounded-full border border-[#C6A46A]/35 bg-black/50 backdrop-blur-md px-4 py-1.5 text-[11px] font-mono tracking-[0.24em] uppercase text-[#C6A46A]"
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+            className="inline-flex items-center gap-2.5 rounded-full border border-[#C6A46A]/35 bg-black/60 sm:bg-black/50 backdrop-blur-sm sm:backdrop-blur-md px-4 py-1.5 text-[11px] font-mono tracking-[0.24em] uppercase text-[#C6A46A]"
           >
             <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
             <span>{brandName} · Fine Art Atelier</span>
           </motion.div>
 
           <motion.h1
-            initial={{ opacity: 0, y: 26 }}
+            initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.85, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.6, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
             className="font-editorial text-5xl sm:text-7xl lg:text-[5.5rem] leading-[0.98] tracking-[-0.02em] font-normal text-white"
           >
             {tagline}
           </motion.h1>
 
           <motion.p
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.58, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
             className="text-base sm:text-xl text-[#D0D0D0] max-w-xl font-light tracking-wide"
           >
             &ldquo;{supportingText}&rdquo;
           </motion.p>
 
           <motion.div
-            initial={{ opacity: 0, y: 18 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.55, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
             className="flex flex-wrap items-center gap-4 pt-2"
           >
             <Link

@@ -156,14 +156,31 @@ function GoldDustParticles({
   );
 }
 
-function CameraParallaxRig({ reducedMotion }: { reducedMotion: boolean }) {
+function CameraParallaxRig({
+  reducedMotion,
+  enablePointerParallax,
+}: {
+  reducedMotion: boolean;
+  enablePointerParallax: boolean;
+}) {
   const { camera, pointer } = useThree();
-  const target = useMemo(() => new THREE.Vector3(), []);
 
-  useFrame(() => {
-    if (reducedMotion) return;
-    target.set(pointer.x * 0.42, pointer.y * 0.24, 6.2);
-    camera.position.lerp(target, 0.04);
+  useFrame((_, rawDelta) => {
+    if (reducedMotion || !enablePointerParallax) return;
+    const delta = Math.min(rawDelta, 0.05);
+    camera.position.x = THREE.MathUtils.damp(
+      camera.position.x,
+      pointer.x * 0.42,
+      3.5,
+      delta
+    );
+    camera.position.y = THREE.MathUtils.damp(
+      camera.position.y,
+      pointer.y * 0.24,
+      3.5,
+      delta
+    );
+    camera.position.z = 6.2;
     camera.lookAt(0, 0, 0);
   });
 
@@ -171,27 +188,41 @@ function CameraParallaxRig({ reducedMotion }: { reducedMotion: boolean }) {
 }
 
 export function HeroThreeOverlay({ images }: { images: string[] }) {
-  const { supported, isMobile, reducedMotion } = useWebGLSupport();
+  const { supported, isMobile, isCoarsePointer, reducedMotion, checked } =
+    useWebGLSupport();
   const containerRef = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(true);
+  const [inViewport, setInViewport] = useState(true);
+  const [tabVisible, setTabVisible] = useState(true);
 
   useEffect(() => {
+    const onVisibilityChange = () => setTabVisible(!document.hidden);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
     const el = containerRef.current;
-    if (!el) return;
+    if (!el) {
+      return () =>
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries.at(-1);
-        if (entry) setActive(entry.isIntersecting);
+        if (entry) setInViewport(entry.isIntersecting);
       },
       { threshold: 0.05 }
     );
     observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      observer.disconnect();
+    };
+  }, [checked]);
 
-  if (!supported) {
+  if (!checked || !supported) {
     return null;
   }
+
+  const active = inViewport && tabVisible && !reducedMotion;
 
   const slotConfigs = isMobile
     ? [
@@ -233,11 +264,17 @@ export function HeroThreeOverlay({ images }: { images: string[] }) {
         frameloop={active ? "always" : "demand"}
         dpr={isMobile ? [1, 1.25] : [1, 1.75]}
         camera={{ position: [0, 0, 6.2], fov: 42 }}
-        gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
+        gl={{
+          alpha: true,
+          antialias: !isMobile,
+          powerPreference: "high-performance",
+        }}
       >
         <ambientLight intensity={0.7} />
         <directionalLight position={[4, 5, 5]} intensity={1.4} color="#f5e2ba" />
-        <pointLight position={[-4, -2, 3]} intensity={0.6} color="#C6A46A" />
+        {!isMobile && (
+          <pointLight position={[-4, -2, 3]} intensity={0.6} color="#C6A46A" />
+        )}
 
         <Suspense fallback={null}>
           {slotConfigs.map((slot, idx) => {
@@ -260,10 +297,13 @@ export function HeroThreeOverlay({ images }: { images: string[] }) {
         </Suspense>
 
         <GoldDustParticles
-          count={isMobile ? 40 : 110}
+          count={isMobile ? 28 : 110}
           reducedMotion={reducedMotion}
         />
-        <CameraParallaxRig reducedMotion={reducedMotion} />
+        <CameraParallaxRig
+          reducedMotion={reducedMotion}
+          enablePointerParallax={!isCoarsePointer}
+        />
       </Canvas>
     </div>
   );

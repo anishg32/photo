@@ -173,7 +173,7 @@ export function SiteHeader({ brandName = "MJ PHOTOGRAPHY" }: { brandName?: strin
           className={`mx-auto max-w-[88rem] flex items-center justify-between gap-6 xl:gap-8 rounded-full transition-all duration-500 ${
             scrolled
               ? "liquid-glass px-5 sm:px-7 py-2.5 shadow-2xl"
-              : "bg-black/35 backdrop-blur-md border border-white/10 px-5 sm:px-7 py-2.5"
+              : "bg-black/55 sm:bg-black/35 backdrop-blur-sm sm:backdrop-blur-md border border-white/10 px-5 sm:px-7 py-2.5"
           }`}
         >
           <Link
@@ -305,11 +305,11 @@ export function SiteHeader({ brandName = "MJ PHOTOGRAPHY" }: { brandName?: strin
         id="mobile-nav-drawer"
         aria-label="Mobile Navigation"
         {...({ closedby: "any" } as Record<string, string>)}
-        className="m-0 ml-auto h-[100dvh] max-h-none w-full max-w-sm bg-transparent p-0 backdrop:bg-black/80"
+        className="mobile-nav-dialog m-0 ml-auto h-[100svh] max-h-none w-full max-w-sm bg-transparent p-0 backdrop:bg-black/80"
       >
         <div
           data-drawer-panel
-          className="h-full w-full bg-[#0d0d0d] border-l border-white/10 p-6 sm:p-8 flex flex-col justify-between text-white overflow-y-auto"
+          className="h-full w-full bg-[#0d0d0d] border-l border-white/10 p-6 sm:p-8 flex flex-col justify-between text-white overflow-y-auto overscroll-contain"
         >
           <div>
             <div className="flex items-center justify-between border-b border-white/10 pb-5">
