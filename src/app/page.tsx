@@ -38,9 +38,9 @@ async function DynamicPortfolioSections() {
   const heroImageUrl =
     settings.heroImageUrl || exhibitionPool[0]?.imageUrl || "";
   const floatingImages = exhibitionPool
-    .slice(0, 3)
     .map((i) => i.thumbnailUrl || i.imageUrl)
-    .filter(Boolean);
+    .filter((url) => Boolean(url) && url !== heroImageUrl)
+    .slice(0, 3);
 
   return (
     <>
@@ -76,9 +76,9 @@ function HomeFallback() {
   const heroImageUrl =
     DEFAULT_SITE_SETTINGS.heroImageUrl || exhibitionPool[0]?.imageUrl || "";
   const floatingImages = exhibitionPool
-    .slice(0, 3)
     .map((i) => i.thumbnailUrl || i.imageUrl)
-    .filter(Boolean);
+    .filter((url) => Boolean(url) && url !== heroImageUrl)
+    .slice(0, 3);
 
   return (
     <>

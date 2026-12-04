@@ -30,35 +30,39 @@ function TexturedFloatingPlate({
     texture.colorSpace = THREE.SRGBColorSpace;
   }, [texture]);
 
+  // Preserve the texture's natural aspect ratio inside max plate bounds
+  const img = texture.image as { width?: number; height?: number } | undefined;
+  const naturalAspect =
+    img?.width && img?.height ? img.width / img.height : scale[0] / scale[1];
+  const plateHeight = scale[1];
+  const plateWidth = Math.min(scale[0] * 1.15, plateHeight * naturalAspect);
+  const fittedHeight = plateWidth / naturalAspect;
+
   useFrame(({ clock }) => {
     if (!groupRef.current || reducedMotion) return;
     const t = clock.getElapsedTime();
     groupRef.current.position.y =
-      position[1] + Math.sin(t * 0.55 + phase) * 0.14;
+      position[1] + Math.sin(t * 0.5 + phase) * 0.1;
     groupRef.current.rotation.y =
-      rotation[1] + Math.sin(t * 0.35 + phase) * 0.06;
+      rotation[1] + Math.sin(t * 0.3 + phase) * 0.04;
     groupRef.current.rotation.x =
-      rotation[0] + Math.cos(t * 0.3 + phase) * 0.03;
+      rotation[0] + Math.cos(t * 0.25 + phase) * 0.025;
   });
 
   return (
     <group ref={groupRef} position={position} rotation={rotation}>
-      <mesh position={[0, 0, -0.02]}>
-        <boxGeometry args={[scale[0] + 0.08, scale[1] + 0.08, 0.03]} />
+      <mesh position={[0, 0, -0.015]}>
+        <boxGeometry args={[plateWidth + 0.032, fittedHeight + 0.032, 0.02]} />
         <meshStandardMaterial
           color="#C6A46A"
-          metalness={0.75}
-          roughness={0.35}
+          metalness={0.78}
+          roughness={0.32}
           transparent
-          opacity={0.75}
+          opacity={0.7}
         />
       </mesh>
-      <mesh position={[0, 0, -0.005]}>
-        <boxGeometry args={[scale[0] + 0.04, scale[1] + 0.04, 0.02]} />
-        <meshStandardMaterial color="#0b0b0b" roughness={0.9} />
-      </mesh>
       <mesh position={[0, 0, 0.01]}>
-        <planeGeometry args={scale} />
+        <planeGeometry args={[plateWidth, fittedHeight]} />
         <meshBasicMaterial map={texture} toneMapped={false} />
       </mesh>
     </group>
@@ -146,10 +150,10 @@ function GoldDustParticles({
       </bufferGeometry>
       <pointsMaterial
         color="#C6A46A"
-        size={0.034}
+        size={0.026}
         sizeAttenuation
         transparent
-        opacity={0.6}
+        opacity={0.45}
         depthWrite={false}
       />
     </points>
@@ -187,8 +191,14 @@ function CameraParallaxRig({
   return null;
 }
 
-export function HeroThreeOverlay({ images }: { images: string[] }) {
-  const { supported, isMobile, isCoarsePointer, reducedMotion, checked } =
+export function HeroThreeOverlay({
+  images,
+  showPlates = true,
+}: {
+  images: string[];
+  showPlates?: boolean;
+}) {
+  const { supported, isMobile, isTablet, isCoarsePointer, reducedMotion, checked } =
     useWebGLSupport();
   const containerRef = useRef<HTMLDivElement>(null);
   const [inViewport, setInViewport] = useState(true);
@@ -224,35 +234,23 @@ export function HeroThreeOverlay({ images }: { images: string[] }) {
 
   const active = inViewport && tabVisible && !reducedMotion;
 
-  const slotConfigs = isMobile
-    ? [
-        {
-          position: [1.35, 1.45, -0.4] as [number, number, number],
-          rotation: [0.05, -0.25, 0.04] as [number, number, number],
-          scale: [1.15, 1.48] as [number, number],
-          phase: 0.2,
-        },
-      ]
-    : [
-        {
-          position: [2.55, 1.05, -0.3] as [number, number, number],
-          rotation: [0.06, -0.32, 0.03] as [number, number, number],
-          scale: [1.55, 2.05] as [number, number],
-          phase: 0.4,
-        },
-        {
-          position: [4.2, -0.85, -1.2] as [number, number, number],
-          rotation: [-0.04, -0.42, -0.05] as [number, number, number],
-          scale: [1.35, 1.75] as [number, number],
-          phase: 1.9,
-        },
-        {
-          position: [1.4, -1.45, -1.6] as [number, number, number],
-          rotation: [0.08, -0.18, 0.04] as [number, number, number],
-          scale: [1.6, 1.15] as [number, number],
-          phase: 3.1,
-        },
-      ];
+  const slotConfigs =
+    showPlates && !isMobile && !isTablet
+      ? [
+          {
+            position: [2.35, 0.75, -0.4] as [number, number, number],
+            rotation: [0.04, -0.26, 0.02] as [number, number, number],
+            scale: [1.2, 1.55] as [number, number],
+            phase: 0.4,
+          },
+          {
+            position: [3.65, -0.55, -1.0] as [number, number, number],
+            rotation: [-0.03, -0.34, -0.04] as [number, number, number],
+            scale: [1.05, 1.35] as [number, number],
+            phase: 1.9,
+          },
+        ]
+      : [];
 
   return (
     <div
